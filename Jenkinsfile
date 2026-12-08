@@ -49,6 +49,19 @@ pipeline {
                 }
             }
         }
+	stage('Deploy') {
+	    steps {
+        	sh """
+            		ssh -o StrictHostKeyChecking=no root@192.168.4.176 '
+                	docker pull ${HARBOR}/${REPO}:${TAG}
+                	docker stop demo-java 2>/dev/null || true
+                	docker rm   demo-java 2>/dev/null || true
+                	docker run -d --name demo-java --restart unless-stopped \
+                    	-p 8081:8080 ${HARBOR}/${REPO}:${TAG}
+            		'
+        	"""
+    	    }
+	}	
     }
 
     post {
