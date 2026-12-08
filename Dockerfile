@@ -6,10 +6,10 @@ LABEL version="1.0"
 # 清理默认应用，减小镜像体积
 RUN rm -rf /usr/local/tomcat/webapps/*
 
-COPY maven-docker.war /usr/local/tomcat/webapps/ROOT.war
+COPY target/*.war /usr/local/tomcat/webapps/ROOT.war
 
 WORKDIR /usr/local/tomcat/bin
-ENV PATH /usr/local/tomcat/bin:$PATH
+ENV PATH=/usr/local/tomcat/bin:$PATH
 
 EXPOSE 8080
 
