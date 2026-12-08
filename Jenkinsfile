@@ -1,0 +1,54 @@
+pipeline {
+    agent any
+
+    environment {
+        HARBOR  = '192.168.4.171:80'
+        REPO    = 'jenkins/maven-docker'
+        TAG     = "${BUILD_NUMBER}"
+        APP_DIR = '.'
+    }
+
+    options {
+        timeout(time: 20, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm          // 现在能用了:任务类型是 from SCM
+            }
+        }
+
+        stage('Build') {
+            steps {
+                sh """
+                    cd ${APP_DIR}
+                    mvn -B clean package -DskipTests
+                """
+            }
+        }
+
+        stage('Image') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'harbor-cred',
+                    usernameVariable: 'HARBOR_USER',
+                    passwordVariable: 'HARBOR_PASS'
+                )]) {
+                    sh """
+                        cd ${APP_DIR}
+                        echo "\$HARBOR_PASS" | docker login -u "\$HARBOR_USER" --password-stdin ${HARBOR}
+                        docker build -t ${HARBOR}/${REPO}:${TAG} .
+                        docker push ${HARBOR}/${REPO}:${TAG}
+                    """
+                }
+            }
+        }
+    }
+
+    post {
+        success { echo "✅ 已推送 ${HARBOR}/${REPO}:${TAG}" }
+        failure { echo "❌ 失败,往上翻找第一个 ERROR" }
+    }
+}
