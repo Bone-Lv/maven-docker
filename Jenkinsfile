@@ -8,10 +8,13 @@ pipeline {
         APP_DIR = '.'
     }
 
+    triggers {
+        pollSCM('H/5 * * * *')      // 每 5 分钟检查一次有没有新提交
+    }
+
     options {
         timeout(time: 20, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '10'))
-	pollSCM('H/5 * * * *')      // 每 5 分钟检查一次有没有新提交
     }
 
     stages {
